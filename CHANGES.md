@@ -1,4 +1,4 @@
-# AttendX — Controlled Changes (Attendance History Download + Hidden Live Attendance)
+# Visora — Controlled Changes (Attendance History Download + Hidden Live Attendance)
 
 Only the requested areas were changed. Architecture, database schema, authentication,
 student data, attendance records, and the face-recognition engine (`vision_engine.py`)
@@ -64,7 +64,7 @@ are untouched.
 - The **Download** button on Attendance History now offers a **Monthly Register**
   for the month chosen in the new month picker next to it — in **Excel and PDF
   with an identical layout**, matching the Monthly Attendance Register format:
-  - Title "ATTENDX \u2022 MONTHLY ATTENDANCE REGISTER" and subtitle
+  - Title "VISORA \u2022 MONTHLY ATTENDANCE REGISTER" and subtitle
     "Class: <department> | Month: <Month Year> | Academic Session <YYYY-YY>".
   - Summary strip: Total Students, Working Days, Present, Absent, Leave, Overall %.
   - Legend: P Present \u00b7 A Absent \u00b7 L Leave \u00b7 \u2014 Holiday / No Class.
