@@ -1,5 +1,5 @@
 """
-AttendX API - MongoDB (PyMongo) version.
+Visora API - MongoDB (PyMongo) version.
 
 Same routes, same request/response shapes as the SQLAlchemy version.
 Only the data layer changed:
@@ -39,7 +39,7 @@ from excel_generator import build_attendance_excel, build_monthly_register_excel
 from monthly_register import build_monthly_register, is_leave, LEAVE_SOURCE
 
 app = FastAPI(
-    title="AttendX API - AI-Powered Smart Attendance Platform",
+    title="Visora API - AI Face Attendance Platform",
     version="1.0.0",
     description="Enterprise Python OpenCV + dlib Recognition Engine",
 )
