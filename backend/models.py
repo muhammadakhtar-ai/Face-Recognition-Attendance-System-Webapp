@@ -1,49 +1,53 @@
-"""
-Visora - MongoDB document shapes and serializers.
-
-There are no ORM classes any more. A "model" is now just a plain dict stored
-in a collection. These helpers convert a stored document into exactly the
-JSON shape the old SQLAlchemy models produced, so the frontend does not
-need to change:
-
-  - Mongo `_id` (ObjectId)  ->  `id` as a string
-    (was an integer before - see MIGRATION_NOTES.md)
-  - attendance_date is stored as an ISO string "YYYY-MM-DD"
-    (was a SQL Date, serialised to the same string)
-  - created_at / trained_at stay as datetimes, which FastAPI
-    serialises to ISO strings just like before.
-"""
 from bson import ObjectId
-from bson.errors import InvalidId
+from datetime import datetime
 
-
-def to_object_id(value):
-    """Return an ObjectId for a string id, or None if it isn't a valid one."""
-    try:
-        return ObjectId(str(value))
-    except (InvalidId, TypeError, ValueError):
-        return None
-
-
-def _base(doc):
-    if doc is None:
-        return None
-    out = dict(doc)
-    out["id"] = str(out.pop("_id"))
-    return out
-
+def to_object_id(value: str):
+    return ObjectId(value)
 
 def serialize_student(doc):
-    return _base(doc)
-
+    return {
+        "id": str(doc["_id"]),
+        "roll_number": doc.get("roll_number"),
+        "name": doc.get("name"),
+        "email": doc.get("email"),
+        "department": doc.get("department"),
+        "father_name": doc.get("father_name", ""),
+        "gender": doc.get("gender", ""),
+        "education_level": doc.get("education_level", ""),
+        "class_name": doc.get("class_name", ""),
+        "section": doc.get("section", ""),
+        "semester": doc.get("semester"),
+        "is_active": doc.get("is_active", True),
+        "photo_count": doc.get("photo_count", 0),
+        "created_at": doc.get("created_at").isoformat() if doc.get("created_at") else None,
+    }
 
 def serialize_attendance(doc):
-    return _base(doc)
-
+    return {
+        "id": str(doc["_id"]),
+        "student_id": str(doc["student_id"]),
+        "roll_number": doc.get("roll_number"),
+        "name": doc.get("name"),
+        "date": doc.get("date"),
+        "status": doc.get("status"),
+        "confidence": doc.get("confidence"),
+        "marked_at": doc.get("marked_at").isoformat() if doc.get("marked_at") else None,
+    }
 
 def serialize_model_version(doc):
-    return _base(doc)
-
+    return {
+        "id": str(doc["_id"]),
+        "version": doc.get("version"),
+        "trained_at": doc.get("trained_at").isoformat() if doc.get("trained_at") else None,
+        "students_trained": doc.get("students_trained"),
+        "accuracy": doc.get("accuracy"),
+    }
 
 def serialize_log(doc):
-    return _base(doc)
+    return {
+        "id": str(doc["_id"]),
+        "timestamp": doc.get("timestamp").isoformat() if doc.get("timestamp") else None,
+        "action": doc.get("action"),
+        "details": doc.get("details"),
+        "actor": doc.get("actor"),
+    }
