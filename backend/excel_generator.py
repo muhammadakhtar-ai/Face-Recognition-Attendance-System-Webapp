@@ -1,285 +1,208 @@
 import io
 from openpyxl import Workbook
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
 from openpyxl.utils import get_column_letter
 
-# Required Attendance History download columns, in this exact order.
-EXPORT_COLUMNS = ["Serial Number", "Name", "Roll Number", "Date", "Present", "Absent", "Leave"]
-COLUMN_WIDTHS = [14, 32, 16, 14, 12, 12, 12]
+HEADER_FILL = PatternFill("solid", fgColor="1F3864")
+HEADER_FONT = Font(name="Calibri", bold=True, color="FFFFFF", size=11)
+TITLE_FONT = Font(name="Calibri", bold=True, size=14, color="1F3864")
+SUBTITLE_FONT = Font(name="Calibri", size=10, color="595959")
+SUMMARY_FONT = Font(name="Calibri", bold=True, size=11)
+THIN_BORDER = Border(
+    left=Side(style="thin", color="BFBFBF"),
+    right=Side(style="thin", color="BFBFBF"),
+    top=Side(style="thin", color="BFBFBF"),
+    bottom=Side(style="thin", color="BFBFBF"),
+)
+STATUS_FILLS = {
+    "P": PatternFill("solid", fgColor="C6EFCE"),
+    "A": PatternFill("solid", fgColor="FFC7CE"),
+    "L": PatternFill("solid", fgColor="FFEB9C"),
+    "—": PatternFill("solid", fgColor="F2F2F2"),
+}
 
 
-def build_attendance_excel(rows: list) -> bytes:
-    """Builds a clean, professionally formatted .xlsx from export rows.
+def _style_header_row(ws, row_idx, ncols):
+    for col in range(1, ncols + 1):
+        cell = ws.cell(row=row_idx, column=col)
+        cell.fill = HEADER_FILL
+        cell.font = HEADER_FONT
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+        cell.border = THIN_BORDER
 
-    Each row is a dict with keys: serial, name, roll_number, date,
-    present, absent, leave (values come from real stored attendance data).
-    """
+
+def _style_data_cell(cell, status=None):
+    cell.font = Font(name="Calibri", size=11)
+    cell.border = THIN_BORDER
+    cell.alignment = Alignment(vertical="center")
+    if status in STATUS_FILLS:
+        cell.fill = STATUS_FILLS[status]
+
+
+def _class_or_semester(r):
+    """Combined Class / Semester display value for a student row."""
+    if r.get("education_level") == "BS" and r.get("semester"):
+        return f"Semester {r['semester']}"
+    return r.get("class_name") or "—"
+
+
+def generate_daily_excel(date_str, rows, summary):
+    """rows: list of dicts with roll_number, name, father_name, gender, department,
+    education_level, class_name, section, semester, status, check_in_time.
+    status in PRESENT / ABSENT / LEAVE. Returns bytes of the .xlsx file."""
     wb = Workbook()
     ws = wb.active
-    ws.title = "Attendance"
+    ws.title = "Daily Report"
 
-    header_font = Font(name="Calibri", bold=True, color="FFFFFF", size=11)
-    header_fill = PatternFill(start_color="0F172A", end_color="0F172A", fill_type="solid")
-    header_alignment = Alignment(horizontal="center", vertical="center")
-    thin = Side(style="thin", color="CBD5E1")
-    border = Border(left=thin, right=thin, top=thin, bottom=thin)
-    alt_fill = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
+    headers = ["#", "Roll Number", "Name", "Father Name", "Gender", "Department", "Level", "Class / Semester", "Section", "Status", "Check-in Time", "Remarks"]
+    widths = [5, 16, 26, 24, 10, 20, 16, 16, 10, 12, 14, 24]
+    ncols = len(headers)
+    last_col = get_column_letter(ncols)
 
-    ws.append(EXPORT_COLUMNS)
-    for col_idx in range(1, len(EXPORT_COLUMNS) + 1):
-        cell = ws.cell(row=1, column=col_idx)
-        cell.font = header_font
-        cell.fill = header_fill
-        cell.alignment = header_alignment
-        cell.border = border
+    # Title block
+    ws.merge_cells(f"A1:{last_col}1")
+    ws["A1"] = f"Daily Attendance Report — {date_str}"
+    ws["A1"].font = TITLE_FONT
+    ws["A1"].alignment = Alignment(vertical="center")
+    ws.row_dimensions[1].height = 26
 
-    for row in rows:
-        ws.append([
-            row["serial"],
-            row["name"],
-            row["roll_number"],
-            row["date"],
-            row["present"],
-            row["absent"],
-            row["leave"],
-        ])
-        r = ws.max_row
-        for col_idx in range(1, len(EXPORT_COLUMNS) + 1):
-            cell = ws.cell(row=r, column=col_idx)
-            cell.border = border
-            if col_idx in (1, 4, 5, 6, 7):
-                cell.alignment = Alignment(horizontal="center")
-            if r % 2 == 0:
-                cell.fill = alt_fill
+    ws.merge_cells(f"A2:{last_col}2")
+    ws["A2"] = (
+        f"Total Students: {summary['total_students']}   •   "
+        f"Present: {summary['present']}   •   "
+        f"Absent: {summary['absent']}   •   "
+        f"Leave: {summary['leave']}"
+    )
+    ws["A2"].font = SUBTITLE_FONT
+    ws.row_dimensions[2].height = 18
 
-    for i, width in enumerate(COLUMN_WIDTHS, start=1):
-        ws.column_dimensions[get_column_letter(i)].width = width
+    # Header row (row 4)
+    header_row = 4
+    for col, h in enumerate(headers, start=1):
+        ws.cell(row=header_row, column=col, value=h)
+    _style_header_row(ws, header_row, ncols)
+    ws.row_dimensions[header_row].height = 22
 
-    ws.freeze_panes = "A2"
-    if rows:
-        ws.auto_filter.ref = f"A1:{get_column_letter(len(EXPORT_COLUMNS))}{ws.max_row}"
+    # Data rows
+    for i, r in enumerate(rows, start=1):
+        row_idx = header_row + i
+        status = r["status"]
+        short = {"PRESENT": "P", "ABSENT": "A", "LEAVE": "L"}.get(status, "—")
+        remarks = {"PRESENT": "", "ABSENT": "Absent", "LEAVE": "On Leave"}.get(status, "")
+        values = [
+            i,
+            r["roll_number"],
+            r["name"],
+            r.get("father_name") or "—",
+            r.get("gender") or "—",
+            r["department"],
+            r.get("education_level") or "—",
+            _class_or_semester(r),
+            r.get("section") or "—",
+            short,
+            r["check_in_time"] or "—",
+            remarks,
+        ]
+        for col, val in enumerate(values, start=1):
+            cell = ws.cell(row=row_idx, column=col, value=val)
+            _style_data_cell(cell, status=short if col == 10 else None)
+            if col in (1, 10, 11):
+                cell.alignment = Alignment(horizontal="center", vertical="center")
+        ws.row_dimensions[row_idx].height = 18
 
-    buffer = io.BytesIO()
-    wb.save(buffer)
-    buffer.seek(0)
-    return buffer.read()
+    # Summary row after data
+    summary_row = header_row + len(rows) + 1
+    ws.merge_cells(start_row=summary_row, start_column=1, end_row=summary_row, end_column=ncols)
+    cell = ws.cell(
+        row=summary_row,
+        column=1,
+        value=(
+            f"Summary — Present: {summary['present']} | "
+            f"Absent: {summary['absent']} | Leave: {summary['leave']} | "
+            f"Total: {summary['total_students']}"
+        ),
+    )
+    cell.font = SUMMARY_FONT
+    cell.alignment = Alignment(horizontal="left", vertical="center")
 
+    for col, w in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(col)].width = w
 
-# ---------------------------------------------------------------------------
-# Monthly Attendance Register (.xlsx) — the same layout as the PDF register:
-# title, summary strip, legend, one row per student with a cell per day
-# (P / A / L / \u2014), and P / A / L / % totals per student.
-# ---------------------------------------------------------------------------
-
-_REG_NAVY = "0F172A"
-_REG_SLATE_FILL = "F1F5F9"
-_REG_ALT_FILL = "F8FAFC"
-_REG_GREEN = "059669"
-_REG_GREEN_BG = "D1FAE5"
-_REG_RED = "DC2626"
-_REG_RED_BG = "FEE2E2"
-_REG_AMBER = "D97706"
-_REG_AMBER_BG = "FEF3C7"
-_REG_BLUE = "1D4ED8"
-_REG_GREY_TEXT = "64748B"
-_REG_DASH_TEXT = "CBD5E1"
-
-
-def _reg_pct_color(pct) -> str:
-    if pct == 100:
-        return _REG_GREEN
-    if pct == 0:
-        return _REG_RED
-    return _REG_NAVY
-
-
-def build_monthly_register_excel(data: dict) -> bytes:
-    """Builds the Monthly Attendance Register .xlsx from the shared register
-    data produced by monthly_register.build_monthly_register."""
-    days = data["days_in_month"]
-    summary = data["summary"]
-    total_cols = 3 + days + 4  # #, Name, Roll + day cells + P, A, L, %
-
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Monthly Register"
+    ws.freeze_panes = "A5"
+    ws.auto_filter.ref = f"A{header_row}:{last_col}{header_row + len(rows)}"
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.page_setup.orientation = "landscape"
-    ws.page_setup.paperSize = ws.PAPERSIZE_A4
     ws.page_setup.fitToWidth = 1
     ws.page_setup.fitToHeight = 0
 
-    thin = Side(style="thin", color="CBD5E1")
-    border = Border(left=thin, right=thin, top=thin, bottom=thin)
-    center = Alignment(horizontal="center", vertical="center")
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
 
-    # Title + subtitle
-    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=total_cols)
-    c = ws.cell(row=1, column=1, value="VISORA \u2022 MONTHLY ATTENDANCE REGISTER")
-    c.font = Font(name="Calibri", size=16, bold=True, color=_REG_NAVY)
-    c.alignment = center
+
+def generate_monthly_excel(month_label, days, rows, summary):
+    """rows: list of dicts with roll_number, name, father_name, gender, department,
+    education_level, class_name, section, semester, marks (list of 'P'/'A'/'L'/'—'),
+    present, absent, leave, total_days. Returns bytes of the .xlsx file."""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Monthly Register"
+
+    n_days = len(days)
+    # Columns: # | Roll | Name | Father | Gender | Dept | Level | Class/Sem | Section | D1..Dn | P | A | L | %
+    headers = ["#", "Roll Number", "Name", "Father Name", "Gender", "Department", "Level", "Class / Semester", "Section"] + [str(d) for d in days] + ["P", "A", "L", "%"]
+    widths = [5, 14, 26, 24, 10, 18, 16, 15, 10] + [4] * n_days + [5, 5, 5, 7]
+    first_day_col = 10
+
+    ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(headers))
+    ws.cell(row=1, column=1, value=f"Monthly Attendance Register — {month_label}").font = TITLE_FONT
     ws.row_dimensions[1].height = 26
 
-    ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=total_cols)
-    c = ws.cell(
-        row=2, column=1,
-        value=f"Class: {data['class_label']} | Month: {data['month_label']} | Academic Session {data['session']}",
-    )
-    c.font = Font(name="Calibri", size=11, color=_REG_GREY_TEXT)
-    c.alignment = center
+    ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=len(headers))
+    ws.cell(
+        row=2,
+        column=1,
+        value=(
+            f"Working Days: {summary['working_days']}   •   "
+            f"Total Students: {summary['total_students']}   •   "
+            f"Legend: P = Present, A = Absent, L = Leave, — = Not enrolled / no record"
+        ),
+    ).font = SUBTITLE_FONT
+    ws.row_dimensions[2].height = 18
 
-    # Summary strip: 6 boxes (label row + value row), spread across all columns
-    boxes = [
-        ("Total Students", summary["total_students"], _REG_NAVY),
-        ("Working Days", summary["working_days"], _REG_NAVY),
-        ("Present", summary["present"], _REG_GREEN),
-        ("Absent", summary["absent"], _REG_RED),
-        ("Leave", summary["leave"], _REG_AMBER),
-        ("Overall %", f"{summary['overall_percentage']}%", _REG_BLUE),
-    ]
-    group = total_cols // 6
-    spans = []
-    start = 1
-    for i in range(6):
-        end = total_cols if i == 5 else start + group - 1
-        spans.append((start, end))
-        start = end + 1
-    fill = PatternFill(start_color=_REG_SLATE_FILL, end_color=_REG_SLATE_FILL, fill_type="solid")
-    for (label, value, color), (sc, ec) in zip(boxes, spans):
-        ws.merge_cells(start_row=4, start_column=sc, end_row=4, end_column=ec)
-        lc = ws.cell(row=4, column=sc, value=label)
-        lc.font = Font(name="Calibri", size=10, bold=True, color=_REG_GREY_TEXT)
-        lc.alignment = center
-        ws.merge_cells(start_row=5, start_column=sc, end_row=5, end_column=ec)
-        vc = ws.cell(row=5, column=sc, value=value)
-        vc.font = Font(name="Calibri", size=14, bold=True, color=color)
-        vc.alignment = center
-        for r in (4, 5):
-            for col in range(sc, ec + 1):
-                cell = ws.cell(row=r, column=col)
-                cell.fill = fill
-                cell.border = border
-    ws.row_dimensions[5].height = 22
+    header_row = 4
+    for col, h in enumerate(headers, start=1):
+        ws.cell(row=header_row, column=col, value=h)
+    _style_header_row(ws, header_row, len(headers))
+    ws.row_dimensions[header_row].height = 22
 
-    # Legend
-    ws.merge_cells(start_row=7, start_column=1, end_row=7, end_column=total_cols)
-    c = ws.cell(row=7, column=1, value="P  Present          A  Absent          L  Leave          \u2014  Holiday / No Class")
-    c.font = Font(name="Calibri", size=10, color="334155")
-    c.alignment = center
-    for col in range(1, total_cols + 1):
-        ws.cell(row=7, column=col).fill = fill
-
-    # Grid header
-    header_row = 9
-    headers = ["#", "Student Name", "Roll No."] + [str(d) for d in range(1, days + 1)] + ["P", "A", "L", "%"]
-    for col_idx, h in enumerate(headers, start=1):
-        cell = ws.cell(row=header_row, column=col_idx, value=h)
-        cell.font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
-        cell.fill = PatternFill(start_color=_REG_NAVY, end_color=_REG_NAVY, fill_type="solid")
-        cell.alignment = center
-        cell.border = border
-
-    # Student rows
-    mark_styles = {
-        "P": (_REG_GREEN, _REG_GREEN_BG),
-        "A": (_REG_RED, _REG_RED_BG),
-        "L": (_REG_AMBER, _REG_AMBER_BG),
-    }
-    r = header_row
-    for row in data["rows"]:
-        r += 1
-        alt = PatternFill(start_color=_REG_ALT_FILL, end_color=_REG_ALT_FILL, fill_type="solid") if r % 2 == 0 else None
-
-        cell = ws.cell(row=r, column=1, value=row["serial"])
-        cell.alignment = center
-        cell.border = border
-        if alt:
-            cell.fill = alt
-
-        cell = ws.cell(row=r, column=2, value=row["name"])
-        cell.font = Font(name="Calibri", size=10, bold=True, color=_REG_NAVY)
-        cell.border = border
-        if alt:
-            cell.fill = alt
-
-        cell = ws.cell(row=r, column=3, value=row["roll_number"])
-        cell.font = Font(name="Calibri", size=10, color=_REG_GREY_TEXT)
-        cell.alignment = center
-        cell.border = border
-        if alt:
-            cell.fill = alt
-
-        for i, mark in enumerate(row["cells"]):
-            cell = ws.cell(row=r, column=4 + i, value=mark)
-            cell.alignment = center
-            cell.border = border
-            if mark in mark_styles:
-                color, bg = mark_styles[mark]
-                cell.font = Font(name="Calibri", size=10, bold=True, color=color)
-                cell.fill = PatternFill(start_color=bg, end_color=bg, fill_type="solid")
-            else:  # \u2014 Holiday / No Class
-                cell.font = Font(name="Calibri", size=10, color=_REG_DASH_TEXT)
-                if alt:
-                    cell.fill = alt
-
-        totals = [
-            (row["present"], _REG_GREEN),
-            (row["absent"], _REG_RED),
-            (row["leave"], _REG_AMBER),
-            (f"{row['percentage']}%", _reg_pct_color(row["percentage"])),
+    for i, r in enumerate(rows, start=1):
+        row_idx = header_row + i
+        values = [i, r["roll_number"], r["name"], r.get("father_name") or "—", r.get("gender") or "—", r["department"], r.get("education_level") or "—", _class_or_semester(r), r.get("section") or "—"] + list(r["marks"]) + [
+            r["present"],
+            r["absent"],
+            r["leave"],
+            r["percentage"],
         ]
-        for j, (value, color) in enumerate(totals):
-            cell = ws.cell(row=r, column=4 + days + j, value=value)
-            cell.font = Font(name="Calibri", size=10, bold=True, color=color)
-            cell.alignment = center
-            cell.border = border
-            if alt:
-                cell.fill = alt
+        for col, val in enumerate(values, start=1):
+            cell = ws.cell(row=row_idx, column=col, value=val)
+            is_day_col = first_day_col <= col < first_day_col + n_days
+            _style_data_cell(cell, status=val if is_day_col else None)
+            if col in (1,) or is_day_col or col >= first_day_col + n_days:
+                cell.alignment = Alignment(horizontal="center", vertical="center")
+        ws.row_dimensions[row_idx].height = 18
 
-    # Signature block
-    r += 2
-    sig_groups = [(1, max(3, total_cols * 3 // 8)), (max(4, total_cols * 3 // 8 + 1), max(5, total_cols * 5 // 8)),
-                  (max(6, total_cols * 5 // 8 + 1), total_cols)]
-    sig_labels = ["Teacher / Coordinator Signature", "Date", "Remarks"]
-    sig_lines = ["________________________", "____ / ____ / ________", "_______________________________"]
-    for (sc, ec), label, line in zip(sig_groups, sig_labels, sig_lines):
-        ws.merge_cells(start_row=r, start_column=sc, end_row=r, end_column=ec)
-        lc = ws.cell(row=r, column=sc, value=label)
-        lc.font = Font(name="Calibri", size=10, bold=True, color=_REG_GREY_TEXT)
-        lc.alignment = center
-        ws.merge_cells(start_row=r + 1, start_column=sc, end_row=r + 1, end_column=ec)
-        vc = ws.cell(row=r + 1, column=sc, value=line)
-        vc.font = Font(name="Calibri", size=11, color=_REG_GREY_TEXT)
-        vc.alignment = Alignment(horizontal="center", vertical="bottom")
-        for rr in (r, r + 1):
-            for col in range(sc, ec + 1):
-                cell = ws.cell(row=rr, column=col)
-                cell.fill = fill
-                cell.border = border
-    ws.row_dimensions[r + 1].height = 30
+    for col, w in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(col)].width = w
 
-    # Footer
-    r += 3
-    ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=total_cols)
-    c = ws.cell(row=r, column=1,
-                value=f"Generated by Visora \u2022 {data['month_label']} \u2022 This is a system-generated monthly attendance register")
-    c.font = Font(name="Calibri", size=9, color=_REG_GREY_TEXT)
-    c.alignment = center
-
-    # Column widths
-    ws.column_dimensions["A"].width = 4
-    ws.column_dimensions["B"].width = 26
-    ws.column_dimensions["C"].width = 17
-    for i in range(days):
-        ws.column_dimensions[get_column_letter(4 + i)].width = 3.4
-    for j in range(3):
-        ws.column_dimensions[get_column_letter(4 + days + j)].width = 4.5
-    ws.column_dimensions[get_column_letter(4 + days + 3)].width = 6.5
-
-    ws.freeze_panes = ws.cell(row=header_row + 1, column=4).coordinate
-    ws.print_title_rows = f"{header_row}:{header_row}"
+    ws.freeze_panes = "J5"
+    ws.auto_filter.ref = f"A{header_row}:{get_column_letter(len(headers))}{header_row + len(rows)}"
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.paperSize = ws.PAPERSIZE_A3
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
 
     buffer = io.BytesIO()
     wb.save(buffer)
-    buffer.seek(0)
-    return buffer.read()
+    return buffer.getvalue()
