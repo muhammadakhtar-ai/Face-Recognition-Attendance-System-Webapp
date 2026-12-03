@@ -179,7 +179,7 @@ export default function Dashboard() {
                 <p className="font-semibold mt-1 text-[15px]">{todayLabel}</p>
               </div>
               <Link
-                href="/recognition"
+                href="/live"
                 className="flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-indigo-500 hover:brightness-110 active:scale-[0.99] text-white px-5 py-3 rounded-2xl font-semibold transition shadow-lg shadow-indigo-600/40"
               >
                 <Camera className="w-5 h-5" /> Start Live Recognition
@@ -341,7 +341,7 @@ export default function Dashboard() {
                 <span className="font-medium text-right">{lastTrained}</span>
               </div>
               <Link
-                href="/model"
+                href="/training"
                 className="block text-center bg-violet-600 hover:bg-violet-700 text-white py-2.5 rounded-xl font-semibold transition"
               >
                 Manage Recognition Model
@@ -442,7 +442,7 @@ export default function Dashboard() {
                 <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">Enrol a new student and capture the face dataset used for recognition.</p>
               </div>
             </Link>
-            <Link href="/recognition" className="flex items-start gap-3 p-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 transition">
+            <Link href="/live" className="flex items-start gap-3 p-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 transition">
               <Camera className="w-5 h-5 text-emerald-600 mt-0.5 shrink-0" />
               <div>
                 <p className="font-semibold text-sm text-slate-900">Live Recognition</p>
