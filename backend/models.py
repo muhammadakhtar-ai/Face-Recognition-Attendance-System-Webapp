@@ -23,13 +23,22 @@ def serialize_student(doc):
     }
 
 def serialize_attendance(doc):
+    # Defensive by design: stored attendance documents do not all carry the
+    # same fields (older records may lack student_id / student_name), and a
+    # single hard KeyError here used to fail the whole history request.
     return {
         "id": str(doc["_id"]),
-        "student_id": str(doc["student_id"]),
+        "student_id": str(doc["student_id"]) if doc.get("student_id") else None,
         "roll_number": doc.get("roll_number"),
-        "name": doc.get("name"),
-        "date": doc.get("date"),
+        "student_name": doc.get("student_name") or doc.get("name"),
+        "name": doc.get("name") or doc.get("student_name"),
+        "department": doc.get("department"),
+        "attendance_date": doc.get("attendance_date") or doc.get("date"),
+        "date": doc.get("date") or doc.get("attendance_date"),
         "status": doc.get("status"),
+        "check_in_time": doc.get("check_in_time"),
+        "face_distance": doc.get("face_distance"),
+        "verification_source": doc.get("verification_source"),
         "confidence": doc.get("confidence"),
         "marked_at": doc.get("marked_at").isoformat() if doc.get("marked_at") else None,
     }
