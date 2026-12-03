@@ -19,15 +19,15 @@ from openpyxl.utils import get_column_letter
 from monthly_register import build_monthly_register, is_leave
 
 THEME = {
-    "navy": "0F2A44",
-    "navy_light": "1B3A5C",
-    "teal": "0E7C7B",
-    "gold": "F2C14E",
-    "ink": "1A2027",
-    "muted": "5B6B7A",
-    "line": "D9DEE5",
-    "row_alt": "F2F6FA",
-    "white": "FFFFFF",
+    "navy": "FF0F2A44",
+    "navy_light": "FF1B3A5C",
+    "teal": "FF0E7C7B",
+    "gold": "FFF2C14E",
+    "ink": "FF1A2027",
+    "muted": "FF5B6B7A",
+    "line": "FFD9DEE5",
+    "row_alt": "FFF2F6FA",
+    "white": "FFFFFFFF",
 }
 
 thin = Side(style="thin", color=THEME["line"])
@@ -53,7 +53,7 @@ def _style_title_block(ws, title, subtitle, ncols):
 
     ws.merge_cells(start_row=2, start_column=1, end_row=2, end_column=ncols)
     sub_cell = ws.cell(row=2, column=1, value=subtitle)
-    sub_cell.font = Font(name="Calibri", size=10, color="D7E3F0")
+    sub_cell.font = Font(name="Calibri", size=10, color="FFD7E3F0")
     sub_cell.fill = PatternFill("solid", fgColor=THEME["navy"])
     sub_cell.alignment = Alignment(horizontal="left", vertical="center")
     ws.row_dimensions[2].height = 20
@@ -202,15 +202,15 @@ def build_monthly_register_excel(data):
         ws.column_dimensions[get_column_letter(idx)].width = 7
 
     status_fill = {
-        "P": PatternFill("solid", fgColor="D9EDD9"),
-        "A": PatternFill("solid", fgColor="FADBD8"),
-        "L": PatternFill("solid", fgColor="FDEBD0"),
-        "—": PatternFill("solid", fgColor="EDEFF2"),
+        "P": PatternFill("solid", fgColor="FFD9EDD9"),
+        "A": PatternFill("solid", fgColor="FFFADBD8"),
+        "L": PatternFill("solid", fgColor="FFFDEBD0"),
+        "—": PatternFill("solid", fgColor="FFEDEFF2"),
     }
     status_font = {
-        "P": Font(name="Calibri", size=10, bold=True, color="1E7A34"),
-        "A": Font(name="Calibri", size=10, bold=True, color="B42318"),
-        "L": Font(name="Calibri", size=10, bold=True, color="9A6A00"),
+        "P": Font(name="Calibri", size=10, bold=True, color="FF1E7A34"),
+        "A": Font(name="Calibri", size=10, bold=True, color="FFB42318"),
+        "L": Font(name="Calibri", size=10, bold=True, color="FF9A6A00"),
         "—": Font(name="Calibri", size=10, color=THEME["muted"]),
     }
 
