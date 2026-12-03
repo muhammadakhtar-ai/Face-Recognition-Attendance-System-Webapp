@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useEffect, useState } from "react";
 import { apiFetch, apiDownload } from "@/lib/api";
 import { useToast } from "@/components/ToastProvider";
@@ -111,6 +111,7 @@ export default function AttendanceHistoryPage() {
   };
 
   const isLeave = (r: any) => r.verification_source === "LEAVE";
+  const studentByRoll: Record<string, any> = Object.fromEntries(students.map((s) => [s.roll_number, s]));
 
   return (
     <div className="space-y-6">
@@ -218,15 +219,15 @@ export default function AttendanceHistoryPage() {
         <div className="p-5 border-b border-slate-100 font-semibold text-slate-900 flex items-center gap-2">
           <History className="w-4 h-4 text-indigo-600" /> {records.length} records
         </div>
-        <table className="w-full min-w-[640px] text-sm text-left">
+        <table className="w-full min-w-[900px] text-sm text-left">
           <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
-            <tr><th className="p-4">Date</th><th className="p-4">Status</th><th className="p-4">Time</th><th className="p-4">Roll</th><th className="p-4">Name</th><th className="p-4">Department</th><th className="p-4">Distance</th><th className="p-4">Action</th></tr>
+            <tr><th className="p-4">Date</th><th className="p-4">Status</th><th className="p-4">Time</th><th className="p-4">Roll</th><th className="p-4">Name</th><th className="p-4">Father Name</th><th className="p-4">Gender</th><th className="p-4">Department</th><th className="p-4">Distance</th><th className="p-4">Action</th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={8} className="p-8 text-center text-slate-400">Loading…</td></tr>
+              <tr><td colSpan={10} className="p-8 text-center text-slate-400">Loading…</td></tr>
             ) : records.length === 0 ? (
-              <tr><td colSpan={8} className="p-8 text-center text-slate-400">No records found.</td></tr>
+              <tr><td colSpan={10} className="p-8 text-center text-slate-400">No records found.</td></tr>
             ) : records.map((r) => (
               <tr key={r.id}>
                 <td className="p-4">{r.attendance_date}</td>
@@ -240,6 +241,8 @@ export default function AttendanceHistoryPage() {
                 <td className="p-4">{isLeave(r) ? "—" : r.check_in_time}</td>
                 <td className="p-4 font-mono font-semibold">{r.roll_number}</td>
                 <td className="p-4">{r.student_name}</td>
+                <td className="p-4">{studentByRoll[r.roll_number]?.father_name || "—"}</td>
+                <td className="p-4">{studentByRoll[r.roll_number]?.gender || "—"}</td>
                 <td className="p-4">{r.department}</td>
                 <td className="p-4">{isLeave(r) ? "—" : r.face_distance}</td>
                 <td className="p-4">
