@@ -5,7 +5,7 @@
 **Visora** is an AI-powered attendance platform that marks attendance by recognising faces — no cards, no registers, no manual entry. Students register once with a short photo set, the system trains a face model, and daily attendance is then captured live from a webcam in seconds.
 
 > **Live Demo**
-> - Frontend: https://attendx-frontend.vercel.app
+> - Frontend: https://face-recognition-attendance-system-ten-mocha.vercel.app
 > - Backend API: https://attendx-backend-bj81.onrender.com/health
 
 ![Python](https://img.shields.io/badge/Python-3.10-blue)
