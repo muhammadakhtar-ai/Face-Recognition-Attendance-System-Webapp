@@ -18,6 +18,8 @@ import {
   Activity,
   UserPlus,
   Calendar,
+  ScanFace,
+  Sparkles,
 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 
@@ -106,26 +108,62 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       {/* ── Institutional hero band ─────────────────────────────── */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-[#0B1B3A] to-indigo-950 text-white shadow-lg">
-        <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-indigo-500/20 blur-3xl" />
-        <div className="absolute -bottom-32 -left-16 w-72 h-72 rounded-full bg-sky-500/10 blur-3xl" />
-        <div className="relative p-7 sm:p-9">
-          <p className="text-[11px] font-bold tracking-[0.22em] text-sky-300 uppercase">
+      <section className="relative overflow-hidden rounded-[2rem] text-white shadow-xl ring-1 ring-white/10">
+        {/* layered backdrop: deep gradient + glow fields */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(60rem 30rem at 88% -10%, rgba(56,189,248,0.28), transparent 60%), radial-gradient(50rem 26rem at -12% 112%, rgba(99,102,241,0.32), transparent 60%), radial-gradient(30rem 16rem at 55% 120%, rgba(245,197,66,0.10), transparent 60%), linear-gradient(115deg, #050A18 0%, #0B1B3A 48%, #1B1446 100%)",
+          }}
+        />
+        {/* fine grid pattern, fading toward the edges */}
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(148,197,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(148,197,255,0.07) 1px, transparent 1px)",
+            backgroundSize: "44px 44px",
+            WebkitMaskImage:
+              "radial-gradient(ellipse 90% 90% at 30% 15%, black 25%, transparent 78%)",
+            maskImage:
+              "radial-gradient(ellipse 90% 90% at 30% 15%, black 25%, transparent 78%)",
+          }}
+        />
+        {/* face-scan rings motif */}
+        <div className="absolute -right-24 top-1/2 -translate-y-1/2 hidden lg:flex items-center justify-center pointer-events-none">
+          <div className="w-[430px] h-[430px] rounded-full border border-cyan-300/10 flex items-center justify-center">
+            <div className="w-[310px] h-[310px] rounded-full border border-cyan-300/15 flex items-center justify-center">
+              <div className="w-[195px] h-[195px] rounded-full border border-sky-300/20 bg-white/[0.03] backdrop-blur-[2px] flex items-center justify-center">
+                <ScanFace className="w-16 h-16 text-cyan-200/50" strokeWidth={1.25} />
+              </div>
+            </div>
+          </div>
+        </div>
+        {/* top accent line */}
+        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-cyan-400 via-indigo-400 to-amber-300" />
+
+        <div className="relative p-7 sm:p-10">
+          <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3.5 py-1.5 backdrop-blur text-[11px] font-bold tracking-[0.22em] text-sky-200 uppercase">
+            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
             Visora • Biometric Attendance Suite
-          </p>
-          <div className="mt-3 flex flex-wrap items-start justify-between gap-5">
+          </span>
+          <div className="mt-5 flex flex-wrap items-start justify-between gap-6">
             <div className="max-w-2xl">
-              <h1 className="text-3xl sm:text-4xl font-extrabold leading-tight">
-                Institutional Attendance Overview
+              <h1 className="text-4xl sm:text-5xl font-extrabold leading-[1.08] tracking-tight">
+                Institutional
+                <span className="block bg-gradient-to-r from-cyan-300 via-sky-400 to-indigo-300 bg-clip-text text-transparent">
+                  Attendance Overview
+                </span>
               </h1>
-              <p className="mt-2 text-sm sm:text-base text-sky-200 font-medium flex items-center gap-2">
+              <p className="mt-3 text-sm sm:text-base text-sky-200 font-medium flex items-center gap-2">
                 <span className="relative flex h-2.5 w-2.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
                   <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
                 </span>
                 Live biometric metrics synchronized with MongoDB database
               </p>
-              <p className="mt-3 text-sm leading-relaxed text-slate-300">
+              <p className="mt-3 text-sm leading-relaxed text-slate-300/90">
                 Every check-in across the institution is verified against the enrolled face
                 registry and recorded the moment it happens. This overview brings together
                 today&apos;s presence, approved leave, recognition-model health and the
@@ -133,35 +171,36 @@ export default function Dashboard() {
                 coordinators and academic leadership.
               </p>
             </div>
-            <div className="flex flex-col items-stretch gap-3 min-w-[220px]">
-              <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3 backdrop-blur">
-                <p className="text-[11px] uppercase tracking-wider text-slate-300">Reporting day</p>
-                <p className="font-semibold mt-0.5">{todayLabel}</p>
+            <div className="flex flex-col items-stretch gap-3 min-w-[230px]">
+              <div className="rounded-2xl bg-white/10 border border-white/15 px-4 py-3.5 backdrop-blur shadow-inner">
+                <p className="text-[11px] uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-cyan-300" /> Reporting day
+                </p>
+                <p className="font-semibold mt-1 text-[15px]">{todayLabel}</p>
               </div>
               <Link
                 href="/recognition"
-                className="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-3 rounded-2xl font-semibold transition shadow-md"
+                className="flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-500 to-indigo-500 hover:brightness-110 active:scale-[0.99] text-white px-5 py-3 rounded-2xl font-semibold transition shadow-lg shadow-indigo-600/40"
               >
                 <Camera className="w-5 h-5" /> Start Live Recognition
               </Link>
             </div>
           </div>
-          <div className="mt-6 flex flex-wrap gap-2.5 text-xs font-medium">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1.5">
+          <div className="mt-7 pt-5 border-t border-white/10 flex flex-wrap gap-2.5 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/15 transition border border-white/15 px-3 py-1.5 backdrop-blur">
               <Database className="w-3.5 h-3.5 text-sky-300" /> Database — MongoDB Atlas connected
             </span>
             {activeModel && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/15 transition border border-white/15 px-3 py-1.5 backdrop-blur">
                 <BrainCircuit className="w-3.5 h-3.5 text-violet-300" />
                 Recognition model — Active{modelVersion ? ` · ${modelVersion}` : ""}
               </span>
             )}
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/15 transition border border-white/15 px-3 py-1.5 backdrop-blur">
               <Activity className="w-3.5 h-3.5 text-emerald-300" /> Register — {students.length} student records on file
             </span>
           </div>
         </div>
-      </section>
 
       {error && (
         <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-2xl flex items-center gap-2 text-sm">
