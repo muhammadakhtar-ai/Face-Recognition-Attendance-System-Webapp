@@ -1,5 +1,5 @@
 """
-AttendX - MongoDB connection (PyMongo, sync)
+Visora - MongoDB connection (PyMongo, sync)
 
 Replaces the old SQLAlchemy/SQLite/PostgreSQL setup.
 
