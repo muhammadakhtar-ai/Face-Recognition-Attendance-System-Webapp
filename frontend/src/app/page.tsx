@@ -201,6 +201,7 @@ export default function Dashboard() {
             </span>
           </div>
         </div>
+      </section>
 
       {error && (
         <div className="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-2xl flex items-center gap-2 text-sm">
