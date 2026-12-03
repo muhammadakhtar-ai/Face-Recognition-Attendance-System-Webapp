@@ -7,9 +7,9 @@ import ToastProvider from "@/components/ToastProvider";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "AttendX | AI-Powered Smart Attendance Platform",
-  description: "AttendX: recognize, verify, attend. Face recognition attendance for institutions.",
-  icons: { icon: "/attendx-mark.png", apple: "/attendx-mark.png" },
+  title: "Visora | AI Face Attendance Platform",
+  description: "Visora — AI-powered face recognition attendance for institutions.",
+  icons: { icon: "/visora-mark.png", apple: "/visora-mark.png" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
