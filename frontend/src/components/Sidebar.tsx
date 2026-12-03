@@ -40,10 +40,10 @@ export default function Sidebar() {
           <Menu className="w-5 h-5" />
         </button>
         <div className="h-8 w-8 rounded-lg bg-white flex items-center justify-center overflow-hidden">
-          <Image src="/attendx-mark.png" alt="AttendX logo" width={32} height={32} priority />
+          <Image src="/visora-mark.png" alt="Visora logo" width={32} height={32} priority />
         </div>
         <span className="font-extrabold tracking-tight">
-          Attend<span className="text-sky-400">X</span>
+          Vis<span className="text-sky-400">ora</span>
         </span>
       </div>
 
@@ -61,11 +61,11 @@ export default function Sidebar() {
       >
         <div className="p-6 flex items-center gap-3 border-b border-slate-800/80">
           <div className="h-11 w-11 rounded-xl bg-white flex items-center justify-center overflow-hidden shadow-lg shadow-blue-500/20">
-            <Image src="/attendx-mark.png" alt="AttendX logo" width={44} height={44} priority />
+            <Image src="/visora-mark.png" alt="Visora logo" width={44} height={44} priority />
           </div>
           <div>
-            <h1 className="font-extrabold text-white tracking-tight text-lg leading-tight">Attend<span className="text-sky-400">X</span></h1>
-            <p className="text-[11px] text-slate-400">Recognize. Verify. Attend.</p>
+            <h1 className="font-extrabold text-white tracking-tight text-lg leading-tight">Vis<span className="text-sky-400">ora</span></h1>
+            <p className="text-[11px] text-slate-400">AI Face Attendance</p>
           </div>
           <button
             type="button"
