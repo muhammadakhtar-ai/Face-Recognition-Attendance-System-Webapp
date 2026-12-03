@@ -240,10 +240,10 @@ export default function AttendanceHistoryPage() {
                 </td>
                 <td className="p-4">{isLeave(r) ? "—" : r.check_in_time}</td>
                 <td className="p-4 font-mono font-semibold">{r.roll_number}</td>
-                <td className="p-4">{r.student_name}</td>
+                <td className="p-4">{r.student_name || studentByRoll[r.roll_number]?.name || "—"}</td>
                 <td className="p-4">{studentByRoll[r.roll_number]?.father_name || "—"}</td>
                 <td className="p-4">{studentByRoll[r.roll_number]?.gender || "—"}</td>
-                <td className="p-4">{r.department}</td>
+                <td className="p-4">{r.department || studentByRoll[r.roll_number]?.department || "—"}</td>
                 <td className="p-4">{isLeave(r) ? "—" : r.face_distance}</td>
                 <td className="p-4">
                   {isLeave(r) && (
