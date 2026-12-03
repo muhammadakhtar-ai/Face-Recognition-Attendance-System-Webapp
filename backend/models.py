@@ -1,5 +1,5 @@
 """
-AttendX - MongoDB document shapes and serializers.
+Visora - MongoDB document shapes and serializers.
 
 There are no ORM classes any more. A "model" is now just a plain dict stored
 in a collection. These helpers convert a stored document into exactly the
