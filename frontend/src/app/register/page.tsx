@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { useToast } from "@/components/ToastProvider";
-import { UserPlus, Camera, RefreshCw, CheckCircle2, XCircle } from "lucide-react";
+import { UserPlus, Camera, RefreshCw, CheckCircle2, XCircle, Upload } from "lucide-react";
 
 interface Student { id: string; roll_number: string; name: string; email: string; department: string; father_name?: string; gender?: string; education_level?: string; class_name?: string; section?: string; semester?: number | null; photo_count: number; }
 
@@ -16,10 +16,12 @@ export default function RegisterPage() {
   const [photos, setPhotos] = useState(0);
   const [cameraOn, setCameraOn] = useState(false);
   const [capturing, setCapturing] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -70,11 +72,53 @@ export default function RegisterPage() {
       canvas.height = videoRef.current.videoHeight;
       canvas.getContext("2d")!.drawImage(videoRef.current, 0, 0);
       const image = canvas.toDataURL("image/jpeg", 0.85);
-      const res = await apiFetch("/capture-frame", { method: "POST", body: JSON.stringify({ student_id: student.id, image, save: true }) });
+      const res = await apiFetch("/dataset/capture", { method: "POST", body: JSON.stringify({ student_id: student.id, image, save: true }) });
       setPhotos(res.photo_count ?? photos + 1);
       if (res.photo_count >= 15) toast("15 photos captured — ready to train");
     } catch (e: any) { setError(e.message); }
     finally { setCapturing(false); }
+  };
+
+  const fileToDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 640;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read image")); };
+      img.src = url;
+    });
+
+  const uploadPhotos = async (files: FileList | null) => {
+    if (!student || !files || files.length === 0 || uploading) return;
+    setUploading(true); setError("");
+    let accepted = 0;
+    let lastCount = photos;
+    let lastError = "";
+    for (const file of Array.from(files)) {
+      try {
+        const image = await fileToDataUrl(file);
+        const res = await apiFetch("/dataset/capture", { method: "POST", body: JSON.stringify({ student_id: student.id, image, save: true }) });
+        accepted += 1;
+        lastCount = res.photo_count ?? lastCount + 1;
+        setPhotos(lastCount);
+      } catch (e: any) {
+        lastError = e.message || "rejected";
+      }
+    }
+    if (accepted > 0) toast(`${accepted} photo${accepted > 1 ? "s" : ""} uploaded`);
+    if (accepted < files.length) setError(`${files.length - accepted} photo(s) not accepted${lastError ? ` — ${lastError}` : ""}. Use clear photos with one visible face.`);
+    if (lastCount >= 15) toast("15 photos ready — ready to train");
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = "";
   };
 
   const reset = () => {
@@ -180,12 +224,16 @@ export default function RegisterPage() {
                 <button onClick={stopCamera} className="text-sm text-slate-500 hover:text-slate-800">Stop camera</button>
               </>
             )}
+            <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => uploadPhotos(e.target.files)} />
+            <button onClick={() => fileRef.current?.click()} disabled={uploading} className="inline-flex items-center gap-2 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-sm font-semibold px-4 py-2 rounded-lg">
+              <Upload className="w-4 h-4" /> {uploading ? "Uploading…" : "Upload Photos"}
+            </button>
             <span className="ml-auto text-sm font-semibold text-slate-700 flex items-center gap-1.5">
               {photos >= 15 ? <CheckCircle2 className="w-4 h-4 text-emerald-600" /> : null}
               {photos} / 15 photos
             </span>
           </div>
-          <p className="text-xs text-slate-400">Tip: capture from slightly different angles and expressions for better recognition.</p>
+          <p className="text-xs text-slate-400">Tip: capture from slightly different angles and expressions for better recognition. Uploaded photos go through the same face check — use clear photos with one visible face.</p>
         </div>
       )}
     </div>
