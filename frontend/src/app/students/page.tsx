@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useEffect, useState, useCallback } from "react";
 import { apiFetch } from "@/lib/api";
 import { useToast } from "@/components/ToastProvider";
@@ -54,25 +54,32 @@ export default function StudentsPage() {
         <div className="p-5 border-b border-slate-100 font-semibold text-slate-900 flex items-center gap-2">
           <Users className="w-4 h-4 text-indigo-600" /> {students.length} students
         </div>
-        <table className="w-full min-w-[640px] text-sm text-left">
+        <table className="w-full min-w-[1100px] text-sm text-left">
           <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
             <tr>
-              <th className="p-4">Roll</th><th className="p-4">Name</th><th className="p-4">Email</th>
-              <th className="p-4">Department</th><th className="p-4">Photos</th><th className="p-4">Status</th>
+              <th className="p-4">Roll</th><th className="p-4">Name</th><th className="p-4">Father Name</th>
+              <th className="p-4">Gender</th><th className="p-4">Email</th><th className="p-4">Department</th>
+              <th className="p-4">Level</th><th className="p-4">Class / Semester</th><th className="p-4">Section</th>
+              <th className="p-4">Photos</th><th className="p-4">Status</th>
               <th className="p-4"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
-              <tr><td colSpan={7} className="p-8 text-center text-slate-400">Loading…</td></tr>
+              <tr><td colSpan={12} className="p-8 text-center text-slate-400">Loading…</td></tr>
             ) : students.length === 0 ? (
-              <tr><td colSpan={7} className="p-8 text-center text-slate-400">No students registered yet.</td></tr>
+              <tr><td colSpan={12} className="p-8 text-center text-slate-400">No students registered yet.</td></tr>
             ) : students.map((s) => (
               <tr key={s.id}>
                 <td className="p-4 font-mono font-semibold">{s.roll_number}</td>
                 <td className="p-4">{s.name}</td>
+                <td className="p-4">{s.father_name || "—"}</td>
+                <td className="p-4">{s.gender || "—"}</td>
                 <td className="p-4 text-slate-500">{s.email}</td>
                 <td className="p-4">{s.department}</td>
+                <td className="p-4">{s.education_level || "—"}</td>
+                <td className="p-4">{s.education_level === "BS" && s.semester ? `Semester ${s.semester}` : (s.class_name || "—")}</td>
+                <td className="p-4">{s.section || "—"}</td>
                 <td className="p-4">{s.photo_count}</td>
                 <td className="p-4">
                   <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${s.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
